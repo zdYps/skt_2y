@@ -162,6 +162,12 @@ button{font:inherit;color:inherit}
 .cmpbtn:hover{background:var(--pri-bg)}
 .fam{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--pri);cursor:pointer}
 .fam input{width:16px;height:16px;margin:0;accent-color:var(--pri);cursor:pointer}
+.lcol>.card:first-child>.row:last-child{margin-bottom:0} /* 맨 아래 여백 = 맨 위 여백(카드 안쪽 여백)과 동일 */
+.after6{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.after6[hidden]{display:none}
+.a6h{font-weight:800;font-size:14px;margin:0 2px 8px;color:var(--pri)}
+.a6tot{margin-top:8px}.a6tot .v{font-size:22px}
+.box.empty .pl{justify-content:center}
 /* 화면 크기와 무관하게 같은 비율 유지: 설계 폭(960px)보다 좁으면 통째로 축소 */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #stage{overflow:hidden;width:100%}
@@ -203,6 +209,10 @@ input:focus::-webkit-input-placeholder{color:transparent!important}
       <div class="box pick" id="planBox" data-open="plan"><div class="pl"><h3 id="plName"></h3><div class="meta" id="plMeta"></div></div><div class="price" id="plPrice"></div></div>
     </div>
 
+    <div class="row" id="plan2Row">
+      <div class="lbl">6개월 후</div>
+      <div class="box pick" id="plan2Box" data-open="plan2"><div class="pl"><h3 id="pl2Name"></h3><div class="meta" id="pl2Meta"></div></div><div class="price" id="pl2Price"></div></div>
+    </div>
     <div class="row" id="subRow" hidden>
       <div class="lbl">구독혜택</div>
       <div><button type="button" class="subbtn" id="subBtn" data-open="sub">구독 혜택 선택 ›</button></div>
@@ -236,7 +246,12 @@ input:focus::-webkit-input-placeholder{color:transparent!important}
     <div class="card">
       <div class="sec secrow"><h2>예상이용요금</h2><button type="button" class="cmpbtn" id="tcBtn" data-open="tc">비교하기</button></div>
       <div id="lines"></div>
-      <div class="total"><div class="k">월 이용요금</div><div class="v"><small>예상</small><span id="total"></span></div></div>
+      <div class="total"><div class="k" id="totK">월 이용요금</div><div class="v"><small>예상</small><span id="total"></span></div></div>
+      <div class="after6" id="after6" hidden>
+        <div class="a6h">6개월 후 변경 요금제</div>
+        <div id="a6lines"></div>
+        <div class="total a6tot"><div class="k">6개월 후 월 이용요금</div><div class="v"><small>예상</small><span id="a6total"></span></div></div>
+      </div>
     </div>
   </div>
 </div>
@@ -292,7 +307,7 @@ const DATA={
   ],
   cards:["신한카드","국민카드","농협카드","삼성카드","우리카드","롯데카드","현대카드"]
 };
-DATA.phone=null;DATA.plan=null; // 처음에는 선택 없음
+DATA.phone=null;DATA.plan=null;DATA.plan2=null; // 처음에는 선택 없음
 let st={month:24,disc:"t24",extra:0,card:null};
 const won=n=>Math.round(n).toLocaleString("ko-KR")+"원";
 const $=id=>document.getElementById(id);
@@ -323,6 +338,11 @@ function render(){
   $("plName").textContent=L?L.name:"요금제를 선택해주세요 +";
   $("plMeta").textContent=L?L.meta:"";
   $("plPrice").textContent=L?"월"+L.price.toLocaleString()+" 원":"";
+  const L2=DATA.plan2; // 6개월 후 변경 요금제
+  $("plan2Box").classList.toggle("empty",!L2);
+  $("pl2Name").textContent=L2?L2.name:"6개월 후 변경 요금제를 선택해주세요 +";
+  $("pl2Meta").textContent=L2?L2.meta:"";
+  $("pl2Price").textContent=L2?"월"+L2.price.toLocaleString()+" 원":"";
   const si=subIdx();$("subRow").hidden=si===null; // 구독 혜택은 베스트 요금제에만 있음
   if(st.sub&&st.sub.pi!==si)st.sub=null; // 요금제가 바뀌면 이전 구독 선택은 초기화
   $("subBtn").textContent=st.sub?st.sub.text+" ›":"구독 혜택 선택 ›"; // 선택 후에는 결과가 탭에 표시, 다시 누르면 옵션 팝업
@@ -362,6 +382,19 @@ function render(){
   if(insP)h+=`<div class="li big"><span>부가상품<small>휴대폰보험</small></span><b>월 ${won(insP)}</b></div><div class="li"><span>${st.insProd.n}</span><b>월 ${won(insP)}</b></div>`;
   $("lines").innerHTML=h;
   $("total").textContent=won(inst+usage+insP);
+  $("totK").textContent=L2?"처음 6개월 월 이용요금":"월 이용요금";
+  $("after6").hidden=!L2;
+  if(L2){ // 6개월 후: 현재 기기값(월)과 변경 요금제 이용요금만 더해 따로 표시
+    const fam2=st.fam?Math.round(L2.price*0.3):0,sel2=d&&d.type==="select"?L2.price-L2.sel:0;
+    const usage2=Math.max(L2.price-fam2-sel2-cardTel,0);
+    let a=inst>0?`<div class="li"><span>기기값(월)<small>${P?P.name:""}</small></span><b>월 ${won(inst)}</b></div>`:"";
+    a+=`<div class="li big"><span>요금제<small>${L2.name}</small></span><b>${won(L2.price)}</b></div>`;
+    if(fam2)a+=`<div class="li"><span>온가족할인(30%)</span><b class="neg">-${won(fam2)}</b></div>`;
+    if(sel2)a+=`<div class="li"><span>선택약정할인(월)</span><b class="neg">-${won(sel2)}</b></div>`;
+    if(cardTel)a+=`<div class="li"><span>제휴카드할인(월)</span><b class="neg">-${won(cardTel)}</b></div>`;
+    a+=`<div class="li"><span>이용요금</span><b>${won(usage2)}</b></div>`;
+    $("a6lines").innerHTML=a;$("a6total").textContent=won(inst+usage2);
+  }
 }
 
 /* ===== 선택창(기기 / 요금제 / 카드사) ===== */
@@ -370,12 +403,17 @@ let mode=null,pb="삼성",pg="S";
 function openModal(m){
   mode=m;
   if(m==="phone"&&DATA.phone){pb=DATA.phone.b||pb;pg=DATA.phone.g||pg}
-  $("mTitle").textContent={phone:"기기 선택",plan:"요금제 선택",card:"카드할인 · SKT 제휴카드",tc:"2년 총비용 계산기",carrier:"이동 전 통신사 선택",trade:"보상판매",sub:"구독 혜택 선택",months:"분할상환 개월 선택"}[m];
-  $("sheet").classList.toggle("mid",m==="plan"||m==="sub");if(m==="sub"){const pi=subIdx();SUBS=st.sub&&st.sub.pi===pi?{type:st.sub.type,g:st.sub.g,o:st.sub.o.slice()}:{type:null,g:null,o:[]}}$("mBody").classList.toggle("pgrid",m==="plan");$("sheet").classList.toggle("mini",m==="carrier"||m==="trade"||m==="months");$("sheet").classList.toggle("wide",m==="card"||m==="tc");if(m==="trade")tradeStep="choose";
-  $("mSearch").hidden=m==="plan"||m==="sub"||m==="card"||m==="tc"||m==="carrier"||m==="trade"||m==="months";
+  $("mTitle").textContent={phone:"기기 선택",plan:"요금제 선택",card:"카드할인 · SKT 제휴카드",tc:"2년 총비용 계산기",carrier:"이동 전 통신사 선택",trade:"보상판매",sub:"구독 혜택 선택",plan2:"6개월 후 변경 요금제 선택",months:"분할상환 개월 선택"}[m];
+  $("sheet").classList.toggle("mid",m==="plan"||m==="plan2"||m==="sub");if(m==="sub"){const pi=subIdx();SUBS=st.sub&&st.sub.pi===pi?{type:st.sub.type,g:st.sub.g,o:st.sub.o.slice()}:{type:null,g:null,o:[]}}$("mBody").classList.toggle("pgrid",m==="plan");$("sheet").classList.toggle("mini",m==="carrier"||m==="trade"||m==="months");$("sheet").classList.toggle("wide",m==="card"||m==="tc");if(m==="trade")tradeStep="choose";
+  $("mSearch").hidden=m==="plan"||m==="plan2"||m==="sub"||m==="card"||m==="tc"||m==="carrier"||m==="trade"||m==="months";
   $("mSearch").value="";drawModal();$("modal").hidden=false;
 }
 function closeModal(){
+  if(mode==="tc"&&APPS.tc&&!$("modal").hidden){ // 비교하기에서 고른 A플랜의 변경 요금제를 메인 '6개월 후' 칸에 반영
+    const g=APPS.tc.get();
+    if(g.p2){const m=DATA.plans.find(x=>x.name===g.p2.n)||DATA.plans.find(x=>x.price===g.p2.p);if(m)DATA.plan2=m}else DATA.plan2=null;
+    tcSig=tcSigNow();render();
+  }
   if(mode==="trade"&&tradeStep==="input"&&$("tfld")){const v=$("tfld").value.trim();if(v){st.trade={model:v};setTrade()}}
   $("modal").hidden=true;
 }
@@ -411,8 +449,8 @@ function drawModal(){
   else{
     let g="",h="";
     DATA.plans.forEach((p,i)=>{if(!has(p.name+p.meta))return;if(p.g!==g){g=p.g;h+=`<div class="grp">${g}</div>`}
-      h+=`<div class="it plan ${p===DATA.plan?"on":""}" data-li="${i}"><b>${p.name}</b><span class="pd">${p.meta}</span><span class="pp">월 ${p.price.toLocaleString()}원</span></div>`});
-    $("mBody").innerHTML=h?`<div class="pgrid2">${h}</div>`:"<p>검색 결과가 없습니다.</p>";
+      h+=`<div class="it plan ${p===(mode==="plan2"?DATA.plan2:DATA.plan)?"on":""}" data-li="${i}"><b>${p.name}</b><span class="pd">${p.meta}</span><span class="pp">월 ${p.price.toLocaleString()}원</span></div>`});
+    $("mBody").innerHTML=(mode==="plan2"?`<div class="cc none ${DATA.plan2?"":"on"}" data-p2none="1" style="margin-bottom:10px">6개월 후 변경 안함</div>`:"")+(h?`<div class="pgrid2">${h}</div>`:"<p>검색 결과가 없습니다.</p>");
   }
 }
 
@@ -428,7 +466,7 @@ document.addEventListener("click",e=>{
   if(t){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b===t));if(t.dataset.t==="port")openModal("carrier");else{st.carrier=null;$("portBtn").textContent="번호이동"}}
   const ki=T.closest("[data-ki]");if(ki){st.carrier=ki.dataset.ki;$("portBtn").textContent="번호이동 : "+st.carrier;closeModal()}
   if(pi){DATA.phone=DATA.phones[+pi.dataset.pi];closeModal();render()}
-  if(li){DATA.plan=DATA.plans[+li.dataset.li];closeModal();render()}
+  if(li){const pl=DATA.plans[+li.dataset.li];if(mode==="plan2")DATA.plan2=pl;else DATA.plan=pl;closeModal();render()}
   if(ci){const i=+ci.dataset.ci;st.card=i<0?"none":DATA.cards[i];st.cardInfo=null;const b=$("cardBtn");b.textContent=st.card==="none"?"선택 안함":st.card+" ›";b.className="cardbtn"+(st.card==="none"?" none":" set");closeModal();render()}
   if(pbb){pb=pbb.dataset.pb;pg=GRP[pb][0];drawModal()}
   if(pgg){pg=pgg.dataset.pg;drawModal()}
@@ -522,6 +560,7 @@ document.addEventListener("click",e=>{
 });
 /* ===== 포함된 앱 2개: 2년 총비용 계산기 / SKT 제휴카드 (Shadow DOM으로 격리해 스타일·변수 충돌 방지) ===== */
 const APPS={};let tcSig=null;
+function tcSigNow(){const P=DATA.phone,L=DATA.plan,L2=DATA.plan2,d0=DATA.discounts[0];return [P&&P.name,P&&P.price,L&&L.name,L2&&L2.name,d0.amount,st.extra].join("|")}
 function getHost(k){
   if(!APPS[k]){
     const h=document.createElement("div");h.className="apphost";
@@ -535,9 +574,8 @@ function mountApp(k){
   if(k==="card")mb.innerHTML=`<div class="cn"><div class="cc none ${st.card==="none"?"on":""}" data-ci="-1">선택 안함</div></div>`;
   mb.appendChild(getHost(k));
   if(k==="tc"){ // 메인에서 고른 기기·요금제·지원금을 A 플랜에 미리 채움 (값이 바뀐 경우에만)
-    const P=DATA.phone,L=DATA.plan,d0=DATA.discounts[0];
-    const sig=[P&&P.name,P&&P.price,L&&L.name,d0.amount,st.extra].join("|");
-    if(sig!==tcSig){tcSig=sig;APPS.tc.sync({name:P?P.name:"",price:P?P.price:0,planName:L?L.name:"",planPrice:L?L.price:0,g:d0.amount,e:st.extra})}
+    const P=DATA.phone,L=DATA.plan,L2=DATA.plan2,d0=DATA.discounts[0],sig=tcSigNow();
+    if(sig!==tcSig){tcSig=sig;APPS.tc.sync({name:P?P.name:"",price:P?P.price:0,planName:L?L.name:"",planPrice:L?L.price:0,plan2Set:true,plan2Name:L2?L2.name:"",plan2Price:L2?L2.price:0,g:d0.amount,e:st.extra})}
   }
   if(k==="card")APPS.card.setSel(st.card&&st.card!=="none"?st.card:null);
 }
@@ -912,12 +950,14 @@ if(di>=0){$(".dev-s").value=String(di);upd()}
 var pa=$("#A"),pi2=-1;
 if(d.planName){PLANS.forEach(function(v,i){if(pi2<0&&v.n===d.planName)pi2=i});if(pi2<0)PLANS.forEach(function(v,i){if(pi2<0&&v.p===d.planPrice)pi2=i})}
 if(pi2>=0)$(".p1",pa).value=String(pi2);
+if(d.plan2Set){var pi3=-1;if(d.plan2Name){PLANS.forEach(function(v,i){if(pi3<0&&v.n===d.plan2Name)pi3=i});if(pi3<0)PLANS.forEach(function(v,i){if(pi3<0&&v.p===d.plan2Price)pi3=i})}$(".p2",pa).value=pi3>=0?String(pi3):""}
 $(".g",pa).value=d.g?fmt(d.g):"";$(".e",pa).value=d.e?fmt(d.e):"";
 $(".ac").checked=false;chg();
 }
 all();
 
-return {sync:sync};
+function get(){var pa=$("#A"),a=$(".p1",pa).value,b=$(".p2",pa).value;return {p1:a===""?null:PLANS[+a],p2:b===""?null:PLANS[+b]}}
+return {sync:sync,get:get};
 }
 
 /* ---------- SKT 제휴카드 할인 ---------- */
@@ -1122,6 +1162,7 @@ render();
 return {setSel:function(n){S.pick=n;render()}};
 }
 
+document.addEventListener("click",e=>{if(e.target.closest("[data-p2none]")){DATA.plan2=null;closeModal();render()}});
 /* ===== 온가족할인 30% (선택한 요금제 월 요금에서 30% 차감) ===== */
 st.fam=false;
 document.addEventListener("change",e=>{if(e.target.id==="famChk"){st.fam=e.target.checked;render()}});
