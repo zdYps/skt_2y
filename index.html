@@ -180,6 +180,9 @@ button{font:inherit;color:inherit}
 .pt{width:42px;height:42px;object-fit:contain;flex:none}.it .pt+div{flex:1}
 .mh2{display:flex;align-items:center;gap:10px}
 .a6n{display:block;font-weight:400;color:var(--sub);font-size:11px;margin-top:2px}
+.curwrap{flex:none;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--sub);cursor:text}
+.curdev{width:120px;padding:4px 0;border:0;background:none;color:var(--text);font:inherit;font-size:13px;font-weight:700;text-align:left;outline:0}
+.curdev::placeholder{color:var(--sub);font-weight:500}
 /* 화면 크기와 무관하게 같은 비율 유지: 설계 폭(960px)보다 좁으면 통째로 축소 */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #stage{overflow:hidden;width:100%}
@@ -204,7 +207,7 @@ input:focus::-webkit-input-placeholder{color:transparent!important}
 <div class="wrap">
   <div class="lcol">
   <div class="card">
-    <div class="sec"><h2>📱 휴대폰</h2></div>
+    <div class="sec secrow"><h2>📱 휴대폰</h2><label class="curwrap"><span>현재사용기기 :</span><input id="curDev" class="curdev" placeholder="입력" autocomplete="off" maxlength="30"></label></div>
     <div class="row">
       <div class="lbl">휴대폰</div>
       <div class="pwrap"><div class="box pick" id="phoneBox" data-open="phone">
