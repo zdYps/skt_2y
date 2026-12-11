@@ -129,9 +129,10 @@ button{font:inherit;color:inherit}
 .card.insc{display:block}
 .card.insc .sec{margin:0 0 8px}
 .card.insc .yn{display:grid;gap:6px;margin:0}
-.card.insc .ynb{justify-content:flex-start;padding:9px 12px;font-size:14px;gap:8px;border-radius:8px}
-.card.insc .ynb:has(input:checked){padding:8px 11px}
-.card.insc .ynb input{width:16px;height:16px}
+.card.insc .ynb{justify-content:center;padding:8px 10px;font-size:13px;font-weight:600;border-radius:7px;border:2px solid var(--line);position:relative}
+.card.insc .ynb input{position:absolute;opacity:0;pointer-events:none;width:0;height:0;margin:0}
+.card.insc .ynb:has(input:checked){border:2px solid var(--pri);background:var(--pri-bg);color:var(--pri)}
+.card.insc .ynb:has(input[data-yn="N"]:checked){border:2px solid var(--sub);background:var(--bg);color:var(--sub)}
 .card.insc .insopts{margin-top:6px}
 .tcbtn{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;padding:0;font-weight:700;font-size:15px;color:var(--text);cursor:pointer}
 .tca{font-size:12px;color:var(--pri)}
@@ -617,7 +618,7 @@ const ALL=OTT.map(o=>o.i),MAXG=OTT.filter(o=>['유튜브','디즈니+','티빙&�
 const TYPES=[
  [{l:'구글 AI + 지정 OTT 1종 · 최대 35,000원 할인',g:1,n:1,cap:35000,list:MAXG},{l:'OTT 2종 · 최대 26,000원 할인',n:2,cap:26000,list:ALL},{l:'T우주 Big6 무료',big:6,rate:1}],
  [{l:'구글 AI + OTT 1종 · 최대 22,000원 할인',g:1,n:1,cap:22000,list:ALL},{l:'OTT 2종 · 최대 22,000원 할인',n:2,cap:22000,list:ALL},{l:'T우주 Big5 무료',big:5,rate:1}],
- [{l:'지정 OTT 3종 중 1종 무료',n:1,rate:1,list:L109},{l:'T우주 Big4 무료',big:4,rate:1}],
+ [{l:'OTT 4종 중 1종 무료',n:1,rate:1,list:L109},{l:'T우주 Big4 무료',big:4,rate:1}],
  [{l:'지정 OTT 3종 중 1종 무료',n:1,rate:1,list:L99},{l:'T우주 Big3 무료',big:3,rate:1}],
  [{l:'지정 OTT 3종 중 1종 50% 할인',n:1,rate:0.5,list:L99},{l:'T우주 Big3 50% 할인',big:3,rate:0.5}]
 ];
@@ -947,7 +948,10 @@ var cf=inst(1e6)/1e6+1,O={g:{m:p1*6+p2*18,b:d.p-g},s:{m:p1*SEL*6+p2*SEL*18,b:d.p
 return best;
 }
 function eq(){}
+var lastA2="";
 function all(){
+var a2=$(".p2",$("#A")).value,b1=$(".p1",$("#B"));
+if(a2!==lastA2){if(a2!==""&&(b1.value===""||b1.value===lastA2))b1.value=a2;lastA2=a2}
 var b=render("B"),ac=$(".ac"),m=$(".amsg",$("#A")),ei=$(".e",$("#A")),c=$("#cmp");
 if(ac.checked){var e=autoE(b);if(e===null){ei.value="";m.textContent="B보다 유리해질 수 없어요"}else{ei.value=fmt(e);m.textContent=e?"B와 같아지는 최소 금액":"지원금 없이도 A 같거나 유리"}}else{ei.readOnly=false;m.textContent=""}
 var a=render("A");
@@ -975,7 +979,7 @@ if(di>=0){$(".dev-s").value=String(di);upd()}
 var pa=$("#A"),pi2=-1;
 if(d.planName){PLANS.forEach(function(v,i){if(pi2<0&&v.n===d.planName)pi2=i});if(pi2<0)PLANS.forEach(function(v,i){if(pi2<0&&v.p===d.planPrice)pi2=i})}
 if(pi2>=0)$(".p1",pa).value=String(pi2);
-if(d.plan2Set){var pi3=-1;if(d.plan2Name){PLANS.forEach(function(v,i){if(pi3<0&&v.n===d.plan2Name)pi3=i});if(pi3<0)PLANS.forEach(function(v,i){if(pi3<0&&v.p===d.plan2Price)pi3=i})}$(".p2",pa).value=pi3>=0?String(pi3):""}
+if(d.plan2Set){var pi3=-1;if(d.plan2Name){PLANS.forEach(function(v,i){if(pi3<0&&v.n===d.plan2Name)pi3=i});if(pi3<0)PLANS.forEach(function(v,i){if(pi3<0&&v.p===d.plan2Price)pi3=i})}$(".p2",pa).value=pi3>=0?String(pi3):"";$(".p1",$("#B")).value=pi3>=0?String(pi3):"";lastA2=$(".p2",pa).value}
 $(".g",pa).value=d.g?fmt(d.g):"";$(".e",pa).value=d.e?fmt(d.e):"";
 $(".ac").checked=false;chg();
 }
