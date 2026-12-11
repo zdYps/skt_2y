@@ -126,12 +126,13 @@ button{font:inherit;color:inherit}
 .card.cmp .al{width:52px;font-size:12px}
 .card.cmp .ar input,.card.cmp .cardbtn{padding:7px 10px;font-size:13px;border-radius:7px}
 .card.cmp .cardbtn.set,.card.cmp .cardbtn.none{padding:6px 9px}
-.card.insc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.card.insc .sec{margin:0}
-.card.insc .yn{flex:none;margin:0;gap:6px}
-.card.insc .ynb{flex:none;padding:6px 14px;font-size:14px;gap:6px;border-radius:7px}
-.card.insc .ynb:has(input:checked){padding:5px 13px}
+.card.insc{display:block}
+.card.insc .sec{margin:0 0 8px}
+.card.insc .yn{display:grid;gap:6px;margin:0}
+.card.insc .ynb{justify-content:flex-start;padding:9px 12px;font-size:14px;gap:8px;border-radius:8px}
+.card.insc .ynb:has(input:checked){padding:8px 11px}
 .card.insc .ynb input{width:16px;height:16px}
+.card.insc .insopts{margin-top:6px}
 .tcbtn{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;padding:0;font-weight:700;font-size:15px;color:var(--text);cursor:pointer}
 .tca{font-size:12px;color:var(--pri)}
 .sheet.wide{width:min(1040px,100%);height:90vh;max-height:90vh}
@@ -246,7 +247,7 @@ input:focus::-webkit-input-placeholder{color:transparent!important}
     </div>
     <div class="card cmp insc">
       <div class="sec"><h2>휴대폰보험</h2></div>
-      <div class="yn"><label class="ynb"><input type="checkbox" data-yn="Y"><span>Y</span></label><label class="ynb"><input type="checkbox" data-yn="N"><span>N</span></label></div>
+      <div class="yn"><label class="ynb"><input type="checkbox" data-yn="N"><span>선택안함</span></label><label class="ynb"><input type="checkbox" data-yn="Y"><span id="insYtxt">보험을 선택해주세요 +</span></label></div>
       <div class="insopts" id="insOpts" hidden></div>
     </div>
   </div>
@@ -342,6 +343,7 @@ function drawDisc(L){
 function render(){
   const P=DATA.phone,L=DATA.plan,d=DATA.discounts.find(x=>x.id===st.disc);
   renderIns();
+  $("insYtxt").textContent=st.ins==="Y"&&st.insProd?st.insProd.n+" · 월 "+st.insProd.p.toLocaleString()+"원":"보험을 선택해주세요 +";
   $("phoneBox").classList.toggle("empty",!P);
   $("pName").textContent=P?P.name:"휴대폰을 선택해주세요 +";
   const cols=P?PHONE_COLORS[P.name]:null;
@@ -611,7 +613,7 @@ window.addEventListener("cardpick",e=>{
 const SUBPLAN={"베스트 Max":0,"베스트 Pro":1,"베스트 109":2,"베스트 99":3,"베스트 89":4};
 const OTT=[['유튜브','프리미엄',14900],['유튜브','프리미엄 라이트',7900],['넷플릭스','프리미엄',17000],['넷플릭스','스탠다드',13500],['넷플릭스','광고형 스탠다드',7000],['디즈니+','프리미엄',13900],['디즈니+','스탠다드',9900],['티빙&웨이브','프리미엄',17900],['티빙&웨이브','스탠다드',13900],['티빙&웨이브','광고형 스탠다드',6500]].map((x,i)=>({i,s:x[0],t:x[1],p:x[2]}));
 const GOOGLE=[['Google AI Pro',26900],['Google AI Plus (2TB)',10900],['Google AI Plus (400GB)',6900]];
-const ALL=OTT.map(o=>o.i),MAXG=OTT.filter(o=>['유튜브','디즈니+','티빙&웨이브'].includes(o.s)).map(o=>o.i),L109=[0,5,8],L99=[4,6,9],BIG3=9900;
+const ALL=OTT.map(o=>o.i),MAXG=OTT.filter(o=>['유튜브','디즈니+','티빙&웨이브'].includes(o.s)).map(o=>o.i),L109=[0,3,5,8],L99=[4,6,9],BIG3=9900;
 const TYPES=[
  [{l:'구글 AI + 지정 OTT 1종 · 최대 35,000원 할인',g:1,n:1,cap:35000,list:MAXG},{l:'OTT 2종 · 최대 26,000원 할인',n:2,cap:26000,list:ALL},{l:'T우주 Big6 무료',big:6,rate:1}],
  [{l:'구글 AI + OTT 1종 · 최대 22,000원 할인',g:1,n:1,cap:22000,list:ALL},{l:'OTT 2종 · 최대 22,000원 할인',n:2,cap:22000,list:ALL},{l:'T우주 Big5 무료',big:5,rate:1}],
@@ -1210,32 +1212,26 @@ async function saveBlob(blob,name){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);return "saved";
 }
-function drawTabs(canvas,info,cw){
-  if(!info||!info.length)return;
-  const k=canvas.width/cw,ctx=canvas.getContext("2d");
-  info.forEach(t=>{
-    const x=t.x*k,y=t.y*k,w=t.w*k,h=t.h*k;
-    if(t.on){
-      const rad=Math.min(16*k,h/2);ctx.save();ctx.beginPath();
-      ctx.moveTo(x+rad,y);ctx.arcTo(x+w,y,x+w,y+h,rad);ctx.arcTo(x+w,y+h,x,y+h,rad);ctx.arcTo(x,y+h,x,y,rad);ctx.arcTo(x,y,x+w,y,rad);ctx.closePath();
-      ctx.fillStyle=t.bg;ctx.fill();ctx.lineWidth=1.5*k;ctx.strokeStyle=t.color;ctx.stroke();ctx.restore();
-    }
-    ctx.save();ctx.font=t.fw+" "+t.fs*k+"px "+t.ff;ctx.fillStyle=t.color;ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(t.text,x+w/2,y+h/2+k*0.5);ctx.restore();
+function tabsSVG(){ // 탭을 이미지 변환에서도 화면과 똑같이 보이도록 SVG 한 장으로 만듦 (레이아웃 단위로 계산)
+  const lt=$("tabs"),tr=lt.getBoundingClientRect(),W=lt.offsetWidth,H=lt.offsetHeight,sc=(tr.width/W)||1;
+  const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");let g="";
+  lt.querySelectorAll("button").forEach(b=>{
+    const r=b.getBoundingClientRect(),cs=getComputedStyle(b),x=(r.left-tr.left)/sc,y=(r.top-tr.top)/sc,w=r.width/sc,h=r.height/sc,fs=parseFloat(cs.fontSize),ff=cs.fontFamily.replace(/"/g,"'");
+    if(b.classList.contains("on"))g+=`<rect x="${x+.75}" y="${y+.75}" width="${w-1.5}" height="${h-1.5}" rx="${Math.min(16,h/2)}" fill="${cs.backgroundColor}" stroke="${cs.color}" stroke-width="1.5"/>`;
+    g+=`<text x="${x+w/2}" y="${y+h/2+fs*0.35}" text-anchor="middle" fill="${cs.color}" font-size="${fs}" font-weight="${cs.fontWeight}" font-family="${ff}">${esc(b.textContent.trim())}</text>`;
   });
+  return {W,H,html:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`};
 }
 $("shareBtn").addEventListener("click",async()=>{
   const btn=$("shareBtn");btn.disabled=true;toast("이미지를 만드는 중이에요…");
   try{
     const h2c=await loadH2C();
-    let tabInfo=[],cloneW=DESIGN_W;
+    const hs=document.createElement("style");hs.id="h2cHide";hs.textContent=".pick::after{display:none!important}";document.head.appendChild(hs); // 저장 이미지에서 '변경 ›' 제외(변환 중에만 숨김)
     const canvas=await h2c($("app"),{scale:2,useCORS:true,backgroundColor:getComputedStyle(document.body).backgroundColor,
       onclone:doc=>{const a=doc.getElementById("app"),sg=doc.getElementById("stage");a.style.transform="none";if($("app").classList.contains("scaled"))a.style.width=DESIGN_W+"px";sg.style.height="auto";sg.style.overflow="visible";
-        const st2=doc.createElement("style");st2.textContent=".pick::after{display:none!important}";doc.head.appendChild(st2); // '변경 ›' 문구는 저장 이미지에서 제외
         const sb=doc.getElementById("shareBtn");if(sb)sb.style.display="none"; // 공유 버튼 자리도 비워서 입력칸들이 맨 오른쪽에 붙게
-        const ar2=a.getBoundingClientRect(),gcs=(doc.defaultView||window).getComputedStyle.bind(doc.defaultView||window);cloneW=ar2.width;
-        tabInfo=[...doc.querySelectorAll("#tabs button")].map(b=>{const r=b.getBoundingClientRect(),cs=gcs(b);return{x:r.left-ar2.left,y:r.top-ar2.top,w:r.width,h:r.height,text:b.textContent.trim(),on:b.classList.contains("on"),fw:cs.fontWeight,fs:parseFloat(cs.fontSize),ff:cs.fontFamily,color:cs.color,bg:cs.backgroundColor}});
-        const tb=doc.getElementById("tabs");if(tb)tb.style.visibility="hidden";
+        const tb=doc.getElementById("tabs");
+        if(tb){const t=tabsSVG();tb.innerHTML=t.html;tb.style.cssText="display:inline-block;vertical-align:middle;background:transparent;padding:0;line-height:0;width:"+t.W+"px;height:"+t.H+"px"}
         /* T지원금약정 입력 숫자: 이미지 변환 시 위로 잘려 보여서 같은 모양의 글자 상자로 바꿔 그림 */
         const lt=$("tAmt"),ct=doc.getElementById("tAmt");
         if(lt&&ct){const cs=getComputedStyle(lt),has=!!lt.value,d=doc.createElement("div");
@@ -1243,13 +1239,13 @@ $("shareBtn").addEventListener("click",async()=>{
           d.style.cssText="box-sizing:border-box;text-align:center;white-space:nowrap;overflow:hidden;line-height:1.35;padding:4px 0 6px;border-bottom:1.5px solid "+cs.borderBottomColor+";width:"+(has?lt.offsetWidth:ct.parentNode.offsetWidth)+"px;font-family:"+cs.fontFamily+";font-size:"+(has?cs.fontSize:"15px")+";font-weight:"+(has?"700":"600")+";color:"+(has?cs.color:getComputedStyle(document.documentElement).getPropertyValue("--sub"));
           if(!has)ct.parentNode.querySelectorAll("span").forEach(x=>{x.style.display="none"});
           ct.parentNode.replaceChild(d,ct)}}});
-    drawTabs(canvas,tabInfo,cloneW); // 신규가입/번호이동 : 통신사/기기변경 탭은 직접 그려서 이미지에 확실히 포함
     const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
     if(!blob)throw new Error("blob");
     const d=new Date(),z=n=>String(n).padStart(2,"0");
     const r=await saveBlob(blob,"스마트플래너_"+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes())+".png");
     toast(r==="saved"?"이미지로 저장했어요":"저장을 취소했어요");
   }catch(err){toast("이미지 저장에 실패했어요. 잠시 후 다시 시도해 주세요")}
+  const hd=$("h2cHide");if(hd)hd.remove();
   btn.disabled=false;
 });
 /* ===== 화면 비율 유지: 설계 폭(DESIGN_W)보다 좁은 화면(모바일)은 같은 모양 그대로 축소 ===== */
