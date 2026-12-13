@@ -600,7 +600,7 @@ document.addEventListener("click",e=>{
 });
 /* ===== 포함된 앱 2개: 2년 총비용 계산기 / SKT 제휴카드 (Shadow DOM으로 격리해 스타일·변수 충돌 방지) ===== */
 const APPS={};let tcSig=null;
-function tcSigNow(){const P=DATA.phone,L=DATA.plan,L2=DATA.plan2,d0=DATA.discounts[0];return [P&&P.name,P&&P.price,L&&L.name,L2&&L2.name,d0.amount,st.extra].join("|")}
+function tcSigNow(){const P=DATA.phone,L=DATA.plan,L2=DATA.plan2,d0=DATA.discounts[0];return [P&&P.name,P&&P.price,L&&L.name,L2&&L2.name,d0.amount,st.extra,st.fam,st.cardInfo?st.cardInfo.name+st.cardInfo.type+st.cardInfo.m+st.cardInfo.total:""].join("|")}
 function getHost(k){
   if(!APPS[k]){
     const h=document.createElement("div");h.className="apphost";
@@ -615,7 +615,7 @@ function mountApp(k){
   mb.appendChild(getHost(k));
   if(k==="tc"){ // 메인에서 고른 기기·요금제·지원금을 A 플랜에 미리 채움 (값이 바뀐 경우에만)
     const P=DATA.phone,L=DATA.plan,L2=DATA.plan2,d0=DATA.discounts[0],sig=tcSigNow();
-    if(sig!==tcSig){tcSig=sig;APPS.tc.sync({name:P?P.name:"",price:P?P.price:0,planName:L?L.name:"",planPrice:L?L.price:0,plan2Set:true,plan2Name:L2?L2.name:"",plan2Price:L2?L2.price:0,g:d0.amount,e:st.extra})}
+    if(sig!==tcSig){tcSig=sig;APPS.tc.sync({name:P?P.name:"",price:P?P.price:0,planName:L?L.name:"",planPrice:L?L.price:0,plan2Set:true,plan2Name:L2?L2.name:"",plan2Price:L2?L2.price:0,g:d0.amount,e:st.extra,fam:st.fam,cardInst:(st.cardInfo&&st.cardInfo.type==="inst")?st.cardInfo.total:0,cardTel:(st.cardInfo&&st.cardInfo.type==="tel")?st.cardInfo.m:0,cardName:st.cardInfo?st.cardInfo.name:""})}
   }
   if(k==="card")APPS.card.setSel(st.card&&st.card!=="none"?st.card:null);
 }
@@ -858,7 +858,7 @@ input.y::placeholder{color:var(--yt);font-weight:600;opacity:.75}
 .fl .amsg{position:absolute;left:0;right:0;top:100%;margin:2px 0 0;min-height:0;height:14px;line-height:14px}
 
 .det{display:none;margin-top:10px}.panel.dopen .det{display:block}
-.mm{margin-top:auto;margin-bottom:14px}.mm .ph{visibility:hidden}.tot{margin-top:0}
+.mm{display:none;margin-top:auto;margin-bottom:14px}.panel.dopen .mm{display:block}.mm .ph{visibility:hidden}.tot{margin-top:auto}.panel.dopen .tot{margin-top:0}
 .dtb{display:block;width:100%;margin-top:12px;padding:9px;border:1.5px solid var(--bd);border-radius:12px;background:var(--card);color:var(--pr);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .bw{display:flex;justify-content:center;align-items:center;min-height:24px}
 .bdg{display:inline-block;background:var(--ok);color:#fff;font-size:12px;font-weight:800;padding:3px 12px;border-radius:99px;box-shadow:0 2px 6px rgba(11,143,110,.35)}
@@ -909,6 +909,7 @@ var APR=0.059,MONTHS=24,SEL=0.75;
 var G={"삼성":["A","S","Z"],"애플":["일반","프로","듀오"]},brand="삼성",grp="S",sq="",ptgt=null,pq="";
 var CFG=[{id:"A",title:"요금제 유지 후 변경",p1:109000,g:750000,e:200000,p2:45000},{id:"B",title:"기존 요금제 그대로",p1:45000,g:560000,e:0,same:true}];
 var sel={A:null,B:null};
+var X={fam:false,ci:0,ct:0,card:""}; // 메인에서 넘어온 온가족할인/제휴카드할인
 var $=function(s,r){return(r||root).querySelector(s)};
 var fmt=function(n){return Math.round(n).toLocaleString("ko-KR")};
 function pi(price){for(var i=0;i<PLANS.length;i++){if(PLANS[i].p===price)return i}return 0}
@@ -923,9 +924,9 @@ function build(c){
 return '<section class="panel" id="'+c.id+'"><button type="button" class="ph"><span class="tag">'+c.id+'</span><span>'+c.title+'</span><span class="sum"></span><span class="chev">▾</span></button><div class="body">'
 +'<div class="fl">현재 요금제<button type="button" class="pbtn" data-w="p1">요금제를 선택하세요</button><select class="p1" style="display:none">'+pOpts("")+'</select></div>'
 +'<div class="two"><div class="fl"><div class="lh"><span>공통지원금</span></div><div class="won"><input class="g y" inputmode="numeric" placeholder="금액 입력" value=""></div></div>'
-+'<div class="fl"><div class="lh"><span>추가지원금</span>'+(c.id==="A"?'<label class="auto"><input type="checkbox" class="ac">자동계산</label>':'')+'</div><div class="won"><input class="e y" inputmode="numeric" placeholder="금액 입력" value=""></div>'+'<div class="amsg">&nbsp;</div></div></div>'
++'<div class="fl"><div class="lh"><span>추가지원금</span>'+(c.id==="A"?'<label class="auto"><input type="checkbox" class="ac">자동계산</label>':'')+'</div><div class="won"><input class="e y" inputmode="numeric" placeholder="금액 입력" value="'+(c.same?"0":"")+'"></div>'+'<div class="amsg">&nbsp;</div></div></div>'
 +'<div class="sep">'+(c.same?"요금제 변경 없음":"6개월 뒤 요금제 변경")+'</div>'
-+'<div class="fl" style="margin-top:8px">변경 요금제<button type="button" class="pbtn" data-w="p2"'+(c.same?" disabled":"")+'>'+(c.same?"현재 요금제와 동일":"요금제를 선택하세요")+'</button><select class="p2" style="display:none">'+pOpts("")+'</select></div>'
++'<div class="fl" style="margin-top:8px">'+(c.same?'<span style="visibility:hidden">변경 요금제</span>':'변경 요금제')+'<button type="button" class="pbtn" data-w="p2"'+(c.same?" disabled":"")+'>'+(c.same?"현재 요금제와 동일":"요금제를 선택하세요")+'</button><select class="p2" style="display:none">'+pOpts("")+'</select></div>'
 +'<div class="opts"></div><button type="button" class="dtb">상세 내역 보기 ▾</button><div class="det"></div><div class="mm"></div><div class="tot"><span>2년 합계</span><strong></strong></div></div></section>';
 }
 function inst(rem){
@@ -940,14 +941,20 @@ var c=CFG[id==="A"?0:1],p=$("#"+id),d=cur();
 if(c.same)$(".p2",p).value=$(".p1",p).value;updP(p,c);
 var p1=pp($(".p1",p)),p2=pp($(".p2",p));
 var g=num($(".g",p)),e=num($(".e",p));
-var R={g:mk(p1*6,d.p-g-e,p2*18),s:mk(p1*SEL*6,d.p-e,p2*SEL*18)};
+var fg=1-(X.fam?0.3:0),fs=fg-0.25,ci=X.ci,ct=X.ct;
+var m6g=Math.max(p1*fg-ct,0)*6,c18g=Math.max(p2*fg-ct,0)*18,m6s=Math.max(p1*fs-ct,0)*6,c18s=Math.max(p2*fs-ct,0)*18;
+var R={g:mk(m6g,d.p-g-e-ci,c18g),s:mk(m6s,d.p-e-ci,c18s)};
 var best=R.g.t<=R.s.t?"g":"s",k=sel[id]||best,diff=Math.abs(R.g.t-R.s.t);
 var cards=[["g","공통지원금","휴대폰 가격 할인"],["s","선택약정","통신요금 25% 할인"]];
 $(".opts",p).innerHTML=cards.map(function(x){
 return '<button type="button" class="opt'+(k===x[0]?" on":"")+'" data-k="'+x[0]+'"><span class="r"></span><span><span class="ot">'+x[1]+'</span><span class="os">'+x[2]+'</span></span><span class="ov">'+fmt(R[x[0]].t)+"원</span></button>"}).join("")+'<div class="bw">'+(best==="g"&&diff>0?'<span class="bdg">더 저렴</span>':"")+'</div><div class="bw">'+(best==="s"&&diff>0?'<span class="bdg">더 저렴</span>':"")+'</div>';
-var s=R[k],dv=(R[k].rem+R[k].fee)/24,rows=[["6개월 요금",s.m6],["남은 기기값",s.rem],["할부수수료 (연 5.9%)",s.fee],["남은 18개월 요금",s.chg],].concat(c.same?[["","",1],["예상 월 요금 (24개월)",s.t/24]]:[["예상 월 요금 · 처음 6개월",s.m6/6+dv],["예상 월 요금 · 이후 18개월",s.chg/18+dv]]);
-$(".det",p).innerHTML=rows.slice(0,4).map(function(r){return '<div class="li"><span>'+r[0]+"</span><span>"+fmt(r[1])+"원</span></div>"}).join("");
-$(".mm",p).innerHTML=rows.slice(4).map(function(r){return r[2]?'<div class="li m ph"><span>&nbsp;</span><span>&nbsp;</span></div>':'<div class="li m"><span>'+r[0]+"</span><span>"+fmt(r[1])+"원</span></div>"}).join("");
+var s=R[k],dv=(R[k].rem+R[k].fee)/24,pf=(k==="g"?fg:fs);
+var base=[["6개월 요금",s.m6],["남은 기기값",s.rem],["할부수수료 (연 5.9%)",s.fee],["남은 18개월 요금",s.chg]];
+if(X.fam)base.push(["└ 온가족할인 30% (요금에 반영)",-(p1*6+p2*18)*0.3]);
+if(ci>0||ct>0){var cA=ci>0?Math.min(ci,Math.max(d.p-(k==="g"?g:0)-e,0)):(Math.min(ct,p1*pf)*6+Math.min(ct,p2*pf)*18);base.push(["└ 제휴카드할인 (반영됨)",-cA])}
+var mon=c.same?[["","",1],["예상 월 요금 (24개월)",s.t/24]]:[["예상 월 요금 · 처음 6개월",s.m6/6+dv],["예상 월 요금 · 이후 18개월",s.chg/18+dv]];
+$(".det",p).innerHTML=base.map(function(r){return '<div class="li"><span>'+r[0]+"</span><span>"+fmt(r[1])+"원</span></div>"}).join("");
+$(".mm",p).innerHTML=mon.map(function(r){return r[2]?'<div class="li m ph"><span>&nbsp;</span><span>&nbsp;</span></div>':'<div class="li m"><span>'+r[0]+"</span><span>"+fmt(r[1])+"원</span></div>"}).join("");
 $(".tot strong",p).textContent=fmt(s.t)+"원";
 $(".sum",p).textContent=fmt(s.t)+"원";
 return s.t;
@@ -957,7 +964,8 @@ function pp(el){return el.value===""?0:PLANS[+el.value].p}
 function cur(){var v=$(".dev-s").value;return v===""?{p:0}:DEVICES[+v]}
 function autoE(tB){
 var p=$("#A"),d=cur(),p1=pp($(".p1",p)),p2=pp($(".p2",p)),g=num($(".g",p));
-var cf=inst(1e6)/1e6+1,O={g:{m:p1*6+p2*18,b:d.p-g},s:{m:p1*SEL*6+p2*SEL*18,b:d.p}},best=null;
+var fg=1-(X.fam?0.3:0),fs=fg-0.25,pc=function(f){return Math.max(p1*f-X.ct,0)*6+Math.max(p2*f-X.ct,0)*18};
+var cf=inst(1e6)/1e6+1,O={g:{m:pc(fg),b:d.p-g-X.ci},s:{m:pc(fs),b:d.p-X.ci}},best=null;
 (sel.A?[sel.A]:["g","s"]).forEach(function(k){var o=O[k],rt=(tB-o.m)/cf;if(rt<0)return;var e=Math.max(0,Math.ceil(o.b-rt));if(best===null||e<best)best=e});
 return best;
 }
@@ -972,7 +980,7 @@ var a=render("A");
 c.innerHTML=a===b?"A와 B의 2년 합계가 같아요":"선택한 기준으로 <b>"+(a<b?"A":"B")+"</b>가 <b>"+fmt(Math.abs(a-b))+"원</b> 더 저렴해요";eq();
 }
 function chg(){sel.A=null;sel.B=null;all()}
-function rst(){[].forEach.call(root.querySelectorAll(".g,.e"),function(x){x.value=""});$(".ac").checked=false;chg()}
+function rst(){[].forEach.call(root.querySelectorAll(".g,.e"),function(x){x.value=""});$("#B .e").value="0";$(".ac").checked=false;chg()}
 var W=$("#wrap");
 W.innerHTML=CFG.map(build).join("");
 segs();
@@ -988,6 +996,7 @@ W.addEventListener("click",function(e){var dtb=e.target.closest(".dtb");if(dtb){
 W.addEventListener("change",chg);
 W.addEventListener("input",function(e){var t=e.target;if(t.classList.contains("e")&&t.closest("#A"))$(".ac").checked=false;if(t.classList.contains("y")){var pos=t.selectionStart,before=t.value.slice(0,pos).replace(/[^0-9]/g,"").length,d=t.value.replace(/[^0-9]/g,"");t.value=d?Number(d).toLocaleString("ko-KR"):"";var n=0,i=0;for(;i<t.value.length&&n<before;i++){if(/[0-9]/.test(t.value[i]))n++}t.setSelectionRange(i,i)}chg()});
 function sync(d){
+X={fam:!!d.fam,ci:d.cardInst||0,ct:d.cardTel||0,card:d.cardName||""};
 var di=-1;DEVICES.forEach(function(v,i){if(di<0&&v.n===d.name&&v.p===d.price)di=i});
 if(di>=0){$(".dev-s").value=String(di);upd()}
 var pa=$("#A"),pi2=-1;
