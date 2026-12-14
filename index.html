@@ -970,16 +970,25 @@ var cf=inst(1e6)/1e6+1,O={g:{m:pc(fg),b:d.p-g-X.ci},s:{m:pc(fs),b:d.p-X.ci}},bes
 return best;
 }
 function eq(){}
+var lastKey={A:null,B:null};
+var PLAN_ALIAS={"라이트 59 75GB 업":"데이터플러스 75GB 업","라이트 59 50GB 업":"데이터플러스 50GB 업","라이트 59 30GB 업":"데이터플러스 30GB 업","라이트 59 13GB 업":"데이터플러스 13GB 업"};
+function supFor(di,pi){if(di===""||pi==="")return null;var dv=DEVICES[+di],pl=PLANS[+pi];return supValue({name:dv.n,price:dv.p},{name:PLAN_ALIAS[pl.n]||pl.n})}
+function autoG(){["A","B"].forEach(function(id){var p=$("#"+id),di=$(".dev-s").value,key=di+"|"+$(".p1",p).value;if(key===lastKey[id])return;lastKey[id]=key;var v=supFor(di,$(".p1",p).value);if(v!=null)$(".g",p).value=fmt(v)})}
 var lastA2="";
 function all(){
 var a2=$(".p2",$("#A")).value,b1=$(".p1",$("#B"));
 if(a2!==lastA2){if(a2!==""&&(b1.value===""||b1.value===lastA2))b1.value=a2;lastA2=a2}
+autoG();
 var b=render("B"),ac=$(".ac"),m=$(".amsg",$("#A")),ei=$(".e",$("#A")),c=$("#cmp");
 if(ac.checked){var e=autoE(b);if(e===null){ei.value="";m.textContent="B보다 유리해질 수 없어요"}else{ei.value=fmt(e);m.textContent=e?"B와 같아지는 최소 금액":"지원금 없이도 A 같거나 유리"}}else{ei.readOnly=false;m.textContent=""}
 var a=render("A");
 c.innerHTML=a===b?"A와 B의 2년 합계가 같아요":"선택한 기준으로 <b>"+(a<b?"A":"B")+"</b>가 <b>"+fmt(Math.abs(a-b))+"원</b> 더 저렴해요";eq();
 }
-function chg(){sel.A=null;sel.B=null;all()}
+var lastKey={A:"",B:""}; // 기기·요금제 조합이 바뀔 때만 공시 공통지원금을 자동 입력(그 뒤 수기 수정 유지)
+function supIdx(pl){var i=SUP_PLANS.indexOf(pl.n);if(i>=0)return i;var m={68000:"데이터플러스 75GB 업",66000:"데이터플러스 50GB 업",64000:"데이터플러스 30GB 업",62000:"데이터플러스 13GB 업"};return SUP_PLANS.indexOf(m[pl.p])}
+function keyOf(id){var dv=cur(),v=$(".p1",$("#"+id)).value;return dv.p&&v!==""?dv.n+"|"+dv.p+"|"+PLANS[+v].n:""}
+function autoG(){["A","B"].forEach(function(id){var k=keyOf(id);if(k===lastKey[id])return;lastKey[id]=k;if(!k)return;var dv=cur(),arr=SUPPORT[dv.n+"|"+dv.p],i=supIdx(PLANS[+$(".p1",$("#"+id)).value]);if(arr&&i>=0)$(".g",$("#"+id)).value=fmt(arr[i])})}
+function chg(){autoG();sel.A=null;sel.B=null;all()}
 function rst(){[].forEach.call(root.querySelectorAll(".g,.e"),function(x){x.value=""});$("#B .e").value="0";$(".ac").checked=false;chg()}
 var W=$("#wrap");
 W.innerHTML=CFG.map(build).join("");
@@ -1003,8 +1012,8 @@ var pa=$("#A"),pi2=-1;
 if(d.planName){PLANS.forEach(function(v,i){if(pi2<0&&v.n===d.planName)pi2=i});if(pi2<0)PLANS.forEach(function(v,i){if(pi2<0&&v.p===d.planPrice)pi2=i})}
 if(pi2>=0)$(".p1",pa).value=String(pi2);
 if(d.plan2Set){var pi3=-1;if(d.plan2Name){PLANS.forEach(function(v,i){if(pi3<0&&v.n===d.plan2Name)pi3=i});if(pi3<0)PLANS.forEach(function(v,i){if(pi3<0&&v.p===d.plan2Price)pi3=i})}$(".p2",pa).value=pi3>=0?String(pi3):"";$(".p1",$("#B")).value=pi3>=0?String(pi3):"";lastA2=$(".p2",pa).value}
-$(".g",pa).value=d.g?fmt(d.g):"";$(".e",pa).value=d.e?fmt(d.e):"";
-$(".ac").checked=false;chg();
+$(".g",pa).value=d.g?fmt(d.g):"";lastKey.A=$(".dev-s").value+"|"+$(".p1",pa).value;$(".g",$("#B")).value="";lastKey.B=null;$(".e",pa).value=d.e?fmt(d.e):"";
+$(".ac").checked=false;lastKey.A=keyOf("A");chg();
 }
 all();
 
