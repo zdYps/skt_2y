@@ -141,6 +141,12 @@ button{font:inherit;color:inherit}
 .tca{font-size:12px;color:var(--pri)}
 .sheet.wide{width:min(1040px,100%);height:90vh;max-height:90vh}
 .sheet.notitle{position:relative}.sheet.notitle .mh{position:absolute;top:10px;right:12px;z-index:5;padding:0}.sheet.notitle .mh button{width:34px;height:34px;border-radius:50%;background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.2);font-size:16px;line-height:1}
+.sheet.pinmode{width:min(320px,100%);height:auto;max-height:90vh}.sheet.pinmode .mb{padding:0}
+.pinbox{outline:none;padding:6px 24px 26px;text-align:center}.pinlock{font-size:30px;margin-top:4px}.pinttl{font-weight:700;font-size:15px;margin:8px 0 16px}
+.pindots{display:flex;justify-content:center;gap:14px}.pindots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--pri);display:block}.pindots i.on{background:var(--pri)}
+.pinmsg{height:20px;margin:10px 0 8px;font-size:13px;color:var(--red,#e5383b);font-weight:600}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pinpad button{height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:20px;font-weight:600;cursor:pointer}.pinpad button:active{background:var(--pri-bg)}
+.pinbox.shake{animation:pinshake .35s}@keyframes pinshake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 .sheet.wide .mb{padding:0}.cn{padding:4px 16px 10px}.apphost{display:block}
 .row[hidden]{display:none}
 .subbtn{width:100%;line-height:1.4;white-space:normal;padding:12px;border:1.5px solid var(--pri);border-radius:6px;background:var(--card);color:var(--pri);font-weight:700;font-size:14px;cursor:pointer}
@@ -466,7 +472,7 @@ function render(){
 const GRP={"삼성":["A","S","Z"],"애플":["일반","프로","듀오"]};
 let mode=null,pb="삼성",pg="S";
 function openModal(m){
-  mode=m;
+  mode=m;$("sheet").classList.remove("pinmode");
   if(m==="plan"||m==="plan2"){st.gClosed={};DATA.plans.forEach(p=>{st.gClosed[p.g]=true})} // 기본: 모두 접힘
   if(m==="phone"&&DATA.phone){pb=DATA.phone.b||pb;pg=DATA.phone.g||pg}
   $("mTitle").textContent={phone:"기기 선택",plan:"요금제 선택",card:"카드할인 · SKT 제휴카드",tc:"",policy:"정책 모음",wired:"유선정책",carrier:"이동 전 통신사 선택",trade:"보상판매",sub:"구독 혜택 선택",plan2:"6개월 후 변경 요금제 선택",months:"분할상환 개월 선택"}[m];
@@ -475,6 +481,7 @@ function openModal(m){
   $("mSearch").value="";drawModal();$("modal").hidden=false;
 }
 function closeModal(){
+  PIN_OK=false;
   if(mode==="tc"&&APPS.tc&&!$("modal").hidden){ // 비교하기에서 고른 A플랜의 변경 요금제를 메인 '6개월 후' 칸에 반영
     const g=APPS.tc.get();
     if(g.p2){const m=DATA.plans.find(x=>x.name===g.p2.n)||DATA.plans.find(x=>x.price===g.p2.p);if(m){DATA.plan2=m;st.p2none=false}}else DATA.plan2=null;
@@ -507,7 +514,8 @@ function carrierHTML(){
 }
 function drawModal(){
   const q=$("mSearch").value.trim().toLowerCase(),has=s=>s.toLowerCase().includes(q);
-  if(mode==="card"||mode==="tc"||mode==="policy"||mode==="wired"){mountApp(mode)}
+  if(mode==="policy"||mode==="wired"){if(PIN_OK){mountApp(mode)}else{showPin(mode)}}
+  else if(mode==="card"||mode==="tc"){mountApp(mode)}
   else if(mode==="carrier"){$("mBody").innerHTML=carrierHTML()}
   else if(mode==="trade"){$("mBody").innerHTML=tradeHTML()}
   else if(mode==="sub"){$("mBody").innerHTML=subHTML()}
@@ -645,6 +653,28 @@ function getHost(k){
     APPS[k]=({tc:buildTC,card:buildCards,policy:buildPolicy,wired:buildWired})[k](root);APPS[k].host=h;
   }
   return APPS[k].host;
+}
+/* ---------- 정책모음·유선정책 핀번호 잠금 (4자리, 팝업을 열 때마다 입력) ---------- */
+var PIN_HASH=4920051405717072;
+function pinHash(t){var h1=0xdeadbeef^7,h2=0x41c6ce57^7;for(var i=0,c;i<t.length;i++){c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
+var PIN_OK=false; // 팝업을 닫으면 다시 잠김 (closeModal에서 false)
+function showPin(m){
+  var sh=$("sheet");sh.classList.remove("wide");sh.classList.add("mini","pinmode");
+  var b=$("mBody");b.innerHTML='<div class="pinbox" tabindex="0"><div class="pinlock">🔒</div><div class="pinttl">핀번호 4자리를 입력해주세요</div><div class="pindots"><i></i><i></i><i></i><i></i></div><div class="pinmsg">&nbsp;</div><div class="pinpad">'+[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(function(k){return k===""?"<span></span>":'<button type="button" data-k="'+k+'">'+k+'</button>'}).join("")+'</div></div>';
+  var box=b.firstChild,val="",dots=box.querySelectorAll(".pindots i"),msg=box.querySelector(".pinmsg");
+  function paint(){dots.forEach(function(d,i){d.classList.toggle("on",i<val.length)})}
+  function push(k){
+    if(k==="⌫"){val=val.slice(0,-1);msg.innerHTML="&nbsp;";paint();return}
+    if(val.length>=4)return;val+=k;paint();
+    if(val.length===4){
+      if(pinHash("smartplanner:"+val)===PIN_HASH){PIN_OK=true;
+        sh.classList.remove("mini","pinmode");sh.classList.add("wide");mountApp(m)}
+      else{msg.textContent="핀번호가 맞지 않아요";box.classList.remove("shake");void box.offsetWidth;box.classList.add("shake");setTimeout(function(){val="";paint()},350)}
+    }
+  }
+  box.addEventListener("click",function(e){var t=e.target.closest("button[data-k]");if(t){push(t.dataset.k);box.focus()}});
+  box.addEventListener("keydown",function(e){if(/^[0-9]$/.test(e.key)){push(e.key)}else if(e.key==="Backspace"){push("⌫")}});
+  setTimeout(function(){try{box.focus({preventScroll:true})}catch(e){}},30);
 }
 function mountApp(k){
   const mb=$("mBody");mb.innerHTML="";
