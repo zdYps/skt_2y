@@ -1,10 +1,12 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>스마트 플래너</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="claude:search" content="휴대폰 요금 상담용 스마트 플래너. 기기와 요금제를 고르고 약정할인, 추가지원금, 제휴카드, 휴대폰보험을 넣으면 오른쪽에 예상 월 이용요금이 계산돼요. 통신사 매장 상담 화면처럼 생긴 요금 견적 계산기예요.">
 <style>
 :root{--bg:#f4f5f8;--card:#fff;--text:#1d1d24;--sub:#6b6f7b;--line:#e3e5ec;--pri:#3617ce;--pri-bg:#eeebfd;--red:#e5383b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15161b;--card:#1f2027;--text:#f0f0f5;--sub:#9a9eab;--line:#34363f;--pri:#9a8cff;--pri-bg:#2a2750;--red:#ff6b6e}}
@@ -87,6 +89,11 @@ button{font:inherit;color:inherit}
 .sheet{background:var(--card);color:var(--text);border-radius:14px;width:min(580px,100%);max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
 .sheet.mini{width:min(340px,100%)}
 .sheet.mid{width:min(540px,100%)}
+.sheet.cardmode{background:#f2f4f7} /* 카드할인 팝업: 위아래 배경색 통일 */
+.sheet.cardmode .cn{padding:12px 58px 6px 16px} /* 떠 있는 X 버튼 자리 비움 */
+.sheet.cardmode.notitle .mh{top:17px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sheet.cardmode{background:#0f1318}}
+:root[data-theme="dark"] .sheet.cardmode{background:#0f1318}
 .it.plan{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;padding:14px 12px}
 .it.plan b{font-size:15px}.it.plan .pd{color:var(--sub);font-size:13px;line-height:1.35}
 .it.plan .pp{font-weight:700;font-size:15px;margin-top:2px;white-space:nowrap}.it.plan.on .pp{color:var(--pri)}
@@ -147,7 +154,7 @@ button{font:inherit;color:inherit}
 .pinmsg{height:20px;margin:10px 0 8px;font-size:13px;color:var(--red,#e5383b);font-weight:600}
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pinpad button{height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:20px;font-weight:600;cursor:pointer}.pinpad button:active{background:var(--pri-bg)}
 .pinbox.shake{animation:pinshake .35s}@keyframes pinshake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-.sheet.wide .mb{padding:0}.cn{padding:4px 16px 10px}.apphost{display:block}
+.sheet.wide .mb{padding:0}.cn{padding:4px 16px 6px}.apphost{display:block}
 .row[hidden]{display:none}
 .subbtn{width:100%;line-height:1.4;white-space:normal;padding:12px;border:1.5px solid var(--pri);border-radius:6px;background:var(--card);color:var(--pri);font-weight:700;font-size:14px;cursor:pointer}
 .subres{margin-top:8px;padding:10px 12px;background:var(--pri-bg);color:var(--pri);border-radius:6px;font-weight:700;font-size:14px;line-height:1.45}
@@ -213,7 +220,8 @@ button{font:inherit;color:inherit}
 #imgov button.ghost{margin-bottom:16px}
 #imgov p span{font-size:12px;opacity:.8}
 /* 화면 크기와 무관하게 같은 비율 유지: 설계 폭(960px)보다 좁으면 통째로 축소 */
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation} /* 빠르게 두 번 누를 때 화면이 확대되는 현상 방지 */
+button,input,label,.modal,.sheet{touch-action:manipulation}
 #stage{overflow:hidden;width:100%}
 #app{transform-origin:0 0}
 #app.scaled .side{position:static}
@@ -470,13 +478,14 @@ function render(){
 
 /* ===== 선택창(기기 / 요금제 / 카드사) ===== */
 const GRP={"삼성":["A","S","Z"],"애플":["일반","프로","듀오"]};
-let mode=null,pb="삼성",pg="S";
+let mode=null,pb=null,pg=null; // 기기 선택창: 처음에는 제조사·시리즈 미선택
 function openModal(m){
   mode=m;$("sheet").classList.remove("pinmode");
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur(); // 입력칸 포커스로 확대된 상태가 팝업에 이어지지 않게
   if(m==="plan"||m==="plan2"){st.gClosed={};DATA.plans.forEach(p=>{st.gClosed[p.g]=true})} // 기본: 모두 접힘
-  if(m==="phone"&&DATA.phone){pb=DATA.phone.b||pb;pg=DATA.phone.g||pg}
-  $("mTitle").textContent={phone:"기기 선택",plan:"요금제 선택",card:"카드할인 · SKT 제휴카드",tc:"",policy:"정책 모음",wired:"유선정책",carrier:"이동 전 통신사 선택",trade:"보상판매",sub:"구독 혜택 선택",plan2:"6개월 후 변경 요금제 선택",months:"분할상환 개월 선택"}[m];
-  $("sheet").classList.toggle("mid",m==="plan"||m==="plan2"||m==="sub");if(m==="sub"){const pi=subIdx();SUBS=st.sub&&st.sub.pi===pi?{type:st.sub.type,g:st.sub.g,o:st.sub.o.slice()}:{type:null,g:null,o:[]}}$("mBody").classList.toggle("pgrid",m==="plan");$("sheet").classList.toggle("mini",m==="carrier"||m==="trade"||m==="months");$("sheet").classList.toggle("wide",m==="card"||m==="tc"||m==="policy"||m==="wired");$("sheet").classList.toggle("notitle",m==="tc");if(m==="trade")tradeStep="choose";
+  if(m==="phone"){pb=DATA.phone?DATA.phone.b:null;pg=DATA.phone?DATA.phone.g:null} // 고른 기기가 없으면 아무것도 미리 선택하지 않음
+  $("mTitle").textContent={phone:"기기 선택",plan:"요금제 선택",card:"",tc:"",policy:"정책 모음",wired:"유선정책",carrier:"이동 전 통신사 선택",trade:"보상판매",sub:"구독 혜택 선택",plan2:"6개월 후 변경 요금제 선택",months:"분할상환 개월 선택"}[m];
+  $("sheet").classList.toggle("mid",m==="plan"||m==="plan2"||m==="sub");if(m==="sub"){const pi=subIdx();SUBS=st.sub&&st.sub.pi===pi?{type:st.sub.type,g:st.sub.g,o:st.sub.o.slice()}:{type:null,g:null,o:[]}}$("mBody").classList.toggle("pgrid",m==="plan");$("sheet").classList.toggle("mini",m==="carrier"||m==="trade"||m==="months");$("sheet").classList.toggle("wide",m==="card"||m==="tc"||m==="policy"||m==="wired");$("sheet").classList.toggle("notitle",m==="tc"||m==="card");$("sheet").classList.toggle("cardmode",m==="card");if(m==="trade")tradeStep="choose";
   $("mSearch").hidden=m==="plan"||m==="plan2"||m==="sub"||m==="card"||m==="tc"||m==="policy"||m==="wired"||m==="carrier"||m==="trade"||m==="months";
   $("mSearch").value="";drawModal();$("modal").hidden=false;
 }
@@ -492,7 +501,10 @@ function closeModal(){
 }
 function phoneHTML(has){
   const q=$("mSearch").value.trim();let h="";
-  if(!q)h+=`<div class="seg2">${Object.keys(GRP).map(b=>`<button class="${b===pb?"on":""}" data-pb="${b}">${b}</button>`).join("")}</div><div class="seg2">${GRP[pb].map(g=>`<button class="${g===pg?"on":""}" data-pg="${g}">${pb==="삼성"?"갤럭시 ":""}${g}</button>`).join("")}</div>`;
+  if(!q){h+=`<div class="seg2">${Object.keys(GRP).map(b=>`<button class="${b===pb?"on":""}" data-pb="${b}">${b}</button>`).join("")}</div>`;
+    if(!pb)return h+`<p class="smsg" style="text-align:center;padding:18px 0">제조사를 선택해주세요</p>`;
+    h+=`<div class="seg2">${GRP[pb].map(g=>`<button class="${g===pg?"on":""}" data-pg="${g}">${pb==="삼성"?"갤럭시 ":""}${g}</button>`).join("")}</div>`;
+    if(!pg)return h+`<p class="smsg" style="text-align:center;padding:18px 0">시리즈를 선택해주세요</p>`}
   const seen=new Set();
   DATA.phones.forEach((p,i)=>{
     if(q?!has(p.name+p.meta):(p.b!==pb||p.g!==pg))return;
@@ -553,7 +565,7 @@ document.addEventListener("click",e=>{
   if(pi){DATA.phone=DATA.phones[+pi.dataset.pi];closeModal();render()}
   if(li){const pl=DATA.plans[+li.dataset.li];if(mode==="plan2"){DATA.plan2=pl;st.p2none=false}else DATA.plan=pl;closeModal();render()}
   if(ci){const i=+ci.dataset.ci;st.card=i<0?"none":DATA.cards[i];st.cardInfo=null;const b=$("cardBtn");b.textContent=st.card==="none"?"선택 안함":st.card+" ›";b.className="cardbtn"+(st.card==="none"?" none":" set");closeModal();render()}
-  if(pbb){pb=pbb.dataset.pb;pg=GRP[pb][0];drawModal()}
+  if(pbb){pb=pbb.dataset.pb;pg=null;drawModal()}
   if(pgg){pg=pgg.dataset.pg;drawModal()}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
@@ -575,7 +587,16 @@ $("svcNo").addEventListener("input",e=>{ // 01012345678 → 010-1234-5678
 });
 $("birth").addEventListener("input",e=>{e.target.value=digits(e.target.value).slice(0,6)});
 const nm=$("custName");
-const cleanName=()=>{const v=nm.value.replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z ]/g,"");if(v!==nm.value)nm.value=v}; // 한글·영문만
+const cleanName=()=>{ // 한글·영문과 기호는 '*'만. '*'는 글자 정중앙에 오는 '∗'로 바꿔 표시
+  const o=nm.value,p=nm.selectionStart,v=normName(o);
+  if(v!==o){nm.value=v;if(p!=null){const q=Math.min(v.length,normName(o.slice(0,p)).length);try{nm.setSelectionRange(q,q)}catch(e){}}}};
+function normName(s){ // '∗' 양옆에 얇은 여백(\u2009)을 붙임. 여백을 지우면 별표도 함께 지워짐
+  s=s.replace(/\u2009∗(?!\u2009)|(?<!\u2009)∗\u2009/g,"");
+  s=s.replace(/(?<!\u2009)∗(?!\u2009)/g,"");
+  s=s.replace(/(?<!∗)\u2009(?!∗)/g,"");
+  s=s.replace(/[*＊]/g,"\u2009∗\u2009");
+  return s.replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z ∗\u2009]/g,"");
+}
 const ms=document.createElement("span");
 ms.style.cssText="position:absolute;visibility:hidden;white-space:pre;font-weight:700;font-size:14px;font-family:"+getComputedStyle(nm).fontFamily;
 document.body.appendChild(ms);
@@ -679,6 +700,7 @@ function showPin(m){
 function mountApp(k){
   const mb=$("mBody");mb.innerHTML="";
   if(k==="card")mb.innerHTML=`<div class="cn"><div class="cc none ${st.card==="none"?"on":""}" data-ci="-1">선택 안함</div></div>`;
+  if(k==="policy")delete APPS.policy; // 정책 모음은 열 때마다 처음 상태로
   mb.appendChild(getHost(k));
   if(k==="tc"){ // 메인에서 고른 기기·요금제·지원금을 A 플랜에 미리 채움 (값이 바뀐 경우에만)
     const P=DATA.phone,L=DATA.plan,L2=DATA.plan2,d0=DATA.discounts[0],sig=tcSigNow();
@@ -1290,16 +1312,16 @@ function show(v){
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b) show(b.dataset.v); });
 
 /* ---------- 1. 추가지원금 활성화 ---------- */
-const A = {type:'sel', join:'mnp', dev:null};
+const A = {type:null, join:null, dev:null}; // 처음에는 아무것도 미리 선택하지 않음
 function renderA(){
   $('a-type').innerHTML = chipHTML([['com','공통지원금'],['sel','선택약정']], A.type);
-  const okJoin = new Set(POLICY.addsup.rows.filter(r => r.type===A.type).flatMap(r => r.joins));
-  if(!okJoin.has(A.join)) A.join = Object.keys(JOIN).find(k => okJoin.has(k));
+  const okJoin = new Set(POLICY.addsup.rows.filter(r => !A.type || r.type===A.type).flatMap(r => r.joins));
+  if(A.join && !okJoin.has(A.join)) A.join = null;
   $('a-join').innerHTML = Object.entries(JOIN).map(([k,l]) =>
     `<button class="chip${okJoin.has(k)?' avail':' off'}${k===A.join?' on':''}" data-k="${k}"${okJoin.has(k)?'':' disabled'}>${l}</button>`).join('');
-  const okDev = new Set(POLICY.addsup.rows.filter(r => r.type===A.type && r.joins.includes(A.join)).flatMap(r => r.devs));
+  const okDev = new Set(POLICY.addsup.rows.filter(r => (!A.type || r.type===A.type) && (!A.join || r.joins.includes(A.join))).flatMap(r => r.devs));
   if(A.dev && !okDev.has(A.dev)) A.dev = null;
-  $('a-dev').innerHTML = `<div class="legend"><span><i></i>${TYPE[A.type]} · ${JOIN[A.join]} 적용 가능 ${okDev.size}종</span><span style="opacity:.6">흐린 칸은 정책 없음 · 선택 불가</span></div>` +
+  $('a-dev').innerHTML = `<div class="legend"><span><i></i>${[A.type&&TYPE[A.type], A.join&&JOIN[A.join]].filter(Boolean).join(' · ')||'전체'} 적용 가능 ${okDev.size}종</span><span style="opacity:.6">흐린 칸은 정책 없음 · 선택 불가</span></div>` +
     POLICY.addsup.devGroups.map(([g,list]) =>
     `<div class="grp">${g}</div><div class="chips">${list.map(d =>
       `<button class="chip dev${okDev.has(d)?' avail':' off'}${d===A.dev?' on':''}" data-k="${d}"${okDev.has(d)?'':' disabled'}>${d}</button>`).join('')}</div>`).join('');
@@ -1307,8 +1329,8 @@ function renderA(){
   const all = POLICY.addsup.rows;
   const hits = A.dev ? all.filter(r => r.devs.includes(A.dev) && r.type===A.type && r.joins.includes(A.join)) : [];
   let html = '';
-  if(!A.dev){
-    html = '<div class="empty">단말기를 선택해주세요 +</div>';
+  if(!A.type || !A.join || !A.dev){
+    html = '<div class="empty">' + (!A.type ? '지원금 유형을' : !A.join ? '가입 유형을' : '단말기를') + ' 선택해주세요 +</div>';
   } else if(!hits.length){
     const other = all.filter(r => r.devs.includes(A.dev));
     html = `<div class="empty">${A.dev} · ${TYPE[A.type]} · ${JOIN[A.join]}<br>조건에 해당하는 정책이 없어요</div>` +
@@ -1327,8 +1349,8 @@ function renderA(){
   $('a-ref').innerHTML = '<tr><th>단말기</th><th>유형</th><th>정책</th><th>조건</th></tr>' + all.map(r =>
     `<tr class="${hits.includes(r)?'on':''}"><td>${r.devs.join(', ')}</td><td>${TYPE[r.type]}<br>${r.joins.length===3?'전체유형':r.joins.map(j=>j==='new'?'010':j==='mnp'?'MNP':'기변').join(' & ')}</td><td><b>${won(r.v)}</b></td><td>${r.min/10000}만원↑</td></tr>`).join('');
 }
-bind($('a-type'), k => { A.type = k; renderA(); });
-bind($('a-join'), k => { A.join = k; renderA(); });
+bind($('a-type'), k => { A.type = A.type===k ? null : k; renderA(); });
+bind($('a-join'), k => { A.join = A.join===k ? null : k; renderA(); });
 bind($('a-dev'),  k => { A.dev = A.dev===k ? null : k; renderA(); });
 
 /* ---------- 2. U결합 ---------- */
@@ -1348,17 +1370,18 @@ function renderU(){
 bind($('u-join'), k => { U.join = k; renderU(); });
 
 /* ---------- 3. 중고 및 Usim 단독 ---------- */
-const S = {join:'new', plan:'r43'};
+const S = {join:null, plan:null}; // 단말 구분만 기본 선택, 가입 유형부터는 미선택
 function renderS(){
   const P = POLICY.usim;
   $('s-dev').innerHTML = `<button class="chip avail on" data-k="0">${P.dev}</button>`;
   $('s-join').innerHTML = chipHTML([['new','중고 신규'],['mnp','중고 MNP']], S.join);
   const plans = P.rows.filter(r => r.join === S.join);
-  if(!plans.some(r => r.id === S.plan)) S.plan = plans[0].id;
-  $('s-plan').innerHTML = chipHTML(plans.map(r => [r.id, r.name, r.desc]), S.plan);
+  if(plans.length === 1) S.plan = plans[0].id; // 요금제 조건이 하나뿐이면 자동 선택 (예: 중고 MNP)
+  else if(!plans.some(r => r.id === S.plan)) S.plan = null;
+  $('s-plan').innerHTML = plans.length ? chipHTML(plans.map(r => [r.id, r.name, r.desc]), S.plan) : '<div class="hint" style="padding-top:12px;margin:0">가입 유형을 먼저 선택해주세요</div>';
   $('s-note').innerHTML = P.notes.map(n => `<li>${n}</li>`).join('');
   const r = P.rows.find(x => x.id === S.plan);
-  $('s-res').innerHTML = `<div class="res hit"><div class="rt"><b>${S.join==='new'?'중고 신규':'중고 MNP'}</b><span class="badge ok">적용</span></div>
+  $('s-res').innerHTML = !r ? '<div class="empty">' + (!S.join ? '가입 유형을' : '요금제 조건을') + ' 선택해주세요 +</div>' : `<div class="res hit"><div class="rt"><b>${S.join==='new'?'중고 신규':'중고 MNP'}</b><span class="badge ok">적용</span></div>
     <div class="amt">+${won(r.v)}<small>정책 ${r.v}</small></div>
     <div class="cond">${r.name} (${r.desc})<br>본사 정책 +3만원 포함 · M+6 이내 미유지 시 <em>미지급</em></div></div>`;
   $('s-ref').innerHTML = '<tr><th>유형</th><th>요금제 조건</th><th>정책</th></tr>' + P.rows.map(x =>
@@ -1688,17 +1711,31 @@ input[type=range]{flex:1;accent-color:var(--ac);min-width:0}
 
 .card{cursor:pointer}.card.sel{border:2px solid var(--ac);padding:13px 15px}
 .pickhint{color:var(--mu);font-size:.85rem;margin:0 0 14px}
+.lbr{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.f .lbr .lb{margin-bottom:0}
+.chk.pr{align-items:center;font-weight:700;white-space:nowrap}
+.chk.pr input{margin-top:0}
+.wrap{padding-top:4px!important} /* 위 '선택 안함' 칸과 가깝게 */
+/* 좁은 화면(휴대폰 세로): 카드 이름과 금액을 한 줄에 배치해 세로 길이를 줄임 */
+@media (max-width:480px){
+.card{padding:10px 12px}.card.sel{padding:9px 11px}
+.top{flex-direction:row;align-items:center;gap:8px}
+.hd{gap:8px}
+.plate{width:44px;height:28px;padding:3px 4px;font-size:.55rem;border-radius:5px}.plate i{left:4px;top:4px;width:8px;height:6px}
+.nm{font-size:.88rem;line-height:1.3}.tag{margin-left:4px}
+.amt{text-align:right}.amt b{font-size:1rem}.amt small{font-size:.7rem}
+.cond{margin-top:4px;font-size:.76rem}
+}
 
 </style>
 <div class="shell">
 <div class="wrap">
-  <p class="pickhint">카드를 누르면 카드할인으로 선택돼요.</p>
 
   <div class="layout">
   <div class="side">
   <div class="panel">
     <div class="f">
-      <span class="lb">할인 유형</span>
+      <div class="lbr"><span class="lb">할인 유형</span><label class="chk pr"><input type="checkbox" id="promo" checked><span>프로모션 대상이에요</span></label></div>
       <div class="seg" id="typeSeg">
         <button type="button" data-v="inst" aria-pressed="true">휴대폰 할부금 할인</button>
         <button type="button" data-v="tel" aria-pressed="false">통신요금 할인</button>
@@ -1715,7 +1752,6 @@ input[type=range]{flex:1;accent-color:var(--ac);min-width:0}
         <button type="button" data-v="36" aria-pressed="false">36개월</button>
       </div>
     </div>
-    <label class="chk"><input type="checkbox" id="promo" checked><span>프로모션 대상이에요<small>• 신규 고객 또는 6개월 이상 무실적 고객(기존 고객은 기본할인적용)<br>• 해당 제휴카드 최초발급 고객</small></span></label>
     
   </div>
 
@@ -1733,7 +1769,6 @@ input[type=range]{flex:1;accent-color:var(--ac);min-width:0}
   </div>
   </div>
 
-  <p class="note">2026년 12월 기준 <a href="https://m.shop.tworld.co.kr/exhibition/view?exhibitionId=P00000513" target="_blank" rel="noopener">T 다이렉트샵 제휴카드 혜택 기획전</a> 정보를 바탕으로 한 참고용 계산이며, 카드별 최소 전월 실적 조건 기준 할인이에요. 프로모션은 매월 바뀌고 대상 여부와 세부 조건이 다를 수 있으니, 신청 전에 반드시 카드사 안내를 확인하세요. 할부금 할인은 개통 후 14일 이내 라이트할부 카드 등록이 필요해요. 카드 이미지는 구분을 위한 일러스트이며 실제 카드 디자인과 달라요.</p>
 </div>
 
 </div>`;
@@ -1943,5 +1978,3 @@ fitStage();
 </script>
 </body>
 </html>
-
-</body></html>
