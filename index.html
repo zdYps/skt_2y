@@ -736,8 +736,7 @@ $("rsvBtn").addEventListener("click",()=>{
     plan:L?L.name:"",plan2:DATA.plan2?DATA.plan2.name:"",
     extra:st.extra||0,
     insYN:st.ins==="N"?"N":(st.ins==="Y"&&st.insProd?"Y":""),ins:st.insProd?st.insProd.n:"",insPrice:st.insProd?st.insProd.p:0,
-    card:st.card==="none"?"선택 안함":(ck?CO[ck]:""),
-    memo:ci?"제휴카드: "+ci.name:""};
+    card:st.card==="none"?"선택 안함":(ck?CO[ck]:"")};
   try{localStorage.setItem("reserve-prefill",JSON.stringify(p))}catch(e){toast("이 화면에서는 예약 단말 목록으로 넘길 수 없어요");return}
   const w=window.open(RESV_URL,"_blank");if(!w)location.href=RESV_URL;
 });
