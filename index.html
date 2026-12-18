@@ -144,6 +144,17 @@ button{font:inherit;color:inherit}
 .card.insc .ynb:has(input:checked){border:2px solid var(--pri);background:var(--pri-bg);color:var(--pri)}
 .card.insc .ynb:has(input[data-yn="N"]:checked){border:2px solid var(--sub);background:var(--bg);color:var(--sub)}
 .card.insc .insopts{margin-top:6px}
+.insn{color:var(--sub);font-weight:600}.insn:has(input:checked){color:var(--pri);font-weight:700}
+.card.insc .ynb.nsel{border:2px solid var(--sub);background:var(--card);color:var(--sub)}
+/* 보험 상품 목록이 닫혀 있을 때 추가할인·분실&파손 보험 칸 크기를 같게 */
+.lrow:has(#insOpts[hidden]){align-items:stretch}
+.cinfo{margin:6px 0 0;padding:8px 10px;border-radius:7px;background:var(--pri-bg);color:var(--text);font-size:12px;line-height:1.5}
+.cinfo[hidden]{display:none}
+.cinfo .ct{display:inline-block;font-size:11px;font-weight:700;color:var(--pri);margin-bottom:2px}
+.cinfo .cm{display:flex;justify-content:space-between;gap:8px}.cinfo .cm b{color:var(--pri);font-size:14px;white-space:nowrap}
+.cinfo .cs{color:var(--sub)}
+.card.cmp .cardbtn,.card.insc .ynb{min-height:36px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.card.cmp .sec,.card.insc .sec{min-height:24px;align-items:center}
 .tcbtn{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;padding:0;font-weight:700;font-size:15px;color:var(--text);cursor:pointer}
 .tca{font-size:12px;color:var(--pri)}
 .sheet.wide{width:min(1040px,100%);height:90vh;max-height:90vh}
@@ -283,13 +294,13 @@ input:focus::-webkit-input-placeholder{color:transparent!important}
   </div>
   <div class="lrow">
     <div class="card cmp addc">
-      <div class="sec"><h2>추가할인</h2></div>
+      <div class="sec secrow"><h2>추가할인</h2><label class="fam insn"><input type="checkbox" id="cardNone"><span>선택안함</span></label></div>
       <div class="ar"><span class="al">카드할인</span><button type="button" class="cardbtn" id="cardBtn" data-open="card">카드사 선택 ›</button></div>
-      <div class="ar"><span class="al">보상판매</span><button type="button" class="cardbtn" id="tradeBtn" data-open="trade">보상판매 입력 ›</button></div>
+      <div class="cinfo" id="cardInfo" hidden></div>
     </div>
     <div class="card cmp insc">
-      <div class="sec"><h2>휴대폰보험</h2></div>
-      <div class="yn"><label class="ynb"><input type="checkbox" data-yn="N"><span>선택안함</span></label><label class="ynb"><input type="checkbox" data-yn="Y"><span id="insYtxt">보험을 선택해주세요 +</span></label></div>
+      <div class="sec secrow"><h2>분실&amp;파손 보험</h2><label class="fam insn"><input type="checkbox" data-yn="N"><span>선택안함</span></label></div>
+      <div class="yn"><label class="ynb"><input type="checkbox" data-yn="Y"><span id="insYtxt">보험을 선택해주세요 +</span></label></div>
       <div class="insopts" id="insOpts" hidden></div>
     </div>
   </div>
@@ -392,10 +403,10 @@ function drawDisc(L){
 }
 function render(){
   const P=DATA.phone,L=DATA.plan,d=DATA.discounts.find(x=>x.id===st.disc);
-  renderIns();
+  renderIns();drawCardInfo();
   const supKey=P&&L?P.name+"|"+P.price+"|"+L.name:null; // 기기·요금제 조합이 바뀌면 공시 T지원금을 자동 적용 (이후 수기 수정 가능)
   if(supKey!==st.supKey){st.supKey=supKey;const v0=supValue(P,L);if(v0!=null){DATA.discounts[0].amount=v0;st.supSync=true}}
-  $("insYtxt").textContent=st.ins==="Y"&&st.insProd?st.insProd.n+" · 월 "+st.insProd.p.toLocaleString()+"원":"보험을 선택해주세요 +";
+  $("insYtxt").textContent=st.ins==="Y"&&st.insProd?st.insProd.n+" · 월 "+st.insProd.p.toLocaleString()+"원":st.ins==="N"?"선택 안함":"보험을 선택해주세요 +";$("insYtxt").parentNode.classList.toggle("nsel",st.ins==="N"); // 선택안함 체크 시 아래 버튼도 '선택 안함'으로
   $("phoneBox").classList.toggle("empty",!P);
   $("pName").textContent=P?P.name:"휴대폰을 선택해주세요 +";
   const cols=P?PHONE_COLORS[P.name]:null;
@@ -457,7 +468,7 @@ function render(){
   if(selDisc)h+=`<div class="li"><span>선택약정할인(월)</span><b class="neg">-${won(selDisc)}</b></div>`;
   if(cardTel)h+=`<div class="li"><span>제휴카드할인(월)<small>${st.card}</small></span><b class="neg">-${won(cardTel)}</b></div>`;
   if(subFee)h+=`<div class="li"><span>구독혜택<small>${st.sub.text.split(" : ")[0]}</small></span><b>+${won(subFee)}</b></div>`;
-    if(insP)h+=`<div class="li big"><span>부가상품<small>휴대폰보험</small></span><b>월 ${won(insP)}</b></div><div class="li"><span>${st.insProd.n}</span><b>월 ${won(insP)}</b></div>`;
+    if(insP)h+=`<div class="li big"><span>부가상품<small>분실&amp;파손 보험</small></span><b>월 ${won(insP)}</b></div><div class="li"><span>${st.insProd.n}</span><b>월 ${won(insP)}</b></div>`;
   $("lines").innerHTML=h;
   $("total").textContent=won(inst+usage+subFee+insP);
   $("totK").textContent=L2?"처음 6개월 월 이용요금":"월 이용요금";
@@ -471,7 +482,7 @@ function render(){
     if(fam2)a+=`<div class="li"><span>온가족할인(30%)</span><b class="neg">-${won(fam2)}</b></div>`;
     if(sel2)a+=`<div class="li"><span>선택약정할인(월)</span><b class="neg">-${won(sel2)}</b></div>`;
     if(cardTel)a+=`<div class="li"><span>제휴카드할인(월)</span><b class="neg">-${won(cardTel)}</b></div>`;
-    if(insP)a+=`<div class="li"><span>휴대폰보험<small>${st.insProd.n}</small></span><b>월 ${won(insP)}</b></div>`;
+    if(insP)a+=`<div class="li"><span>분실&amp;파손 보험<small>${st.insProd.n}</small></span><b>월 ${won(insP)}</b></div>`;
     $("a6note").textContent=inst>0?"기기값 포함":"";$("a6lines").innerHTML=a;$("a6total").textContent=won(inst+usage2+insP);
   }
 }
@@ -699,7 +710,6 @@ function showPin(m){
 }
 function mountApp(k){
   const mb=$("mBody");mb.innerHTML="";
-  if(k==="card")mb.innerHTML=`<div class="cn"><div class="cc none ${st.card==="none"?"on":""}" data-ci="-1">선택 안함</div></div>`;
   if(k==="policy")delete APPS.policy; // 정책 모음은 열 때마다 처음 상태로
   mb.appendChild(getHost(k));
   if(k==="tc"){ // 메인에서 고른 기기·요금제·지원금을 A 플랜에 미리 채움 (값이 바뀐 경우에만)
@@ -708,9 +718,24 @@ function mountApp(k){
   }
   if(k==="card")APPS.card.setSel(st.card&&st.card!=="none"?st.card:null);
 }
+/* 추가할인 '선택안함' 체크박스: 체크하면 카드할인 해제 */
+document.addEventListener("change",e=>{if(e.target.id!=="cardNone")return;
+  const b=$("cardBtn");st.cardInfo=null;
+  if(e.target.checked){st.card="none";b.textContent="선택 안함";b.className="cardbtn none"}
+  else{st.card=null;b.textContent="카드사 선택 ›";b.className="cardbtn"}
+  render()});
+/* 선택한 제휴카드 정보(할인 유형·월 할인·총 할인·전월 실적)를 추가할인 칸에 표시 */
+function drawCardInfo(){
+  const box=$("cardInfo"),c=st.cardInfo;
+  if(!c){box.hidden=true;box.innerHTML="";return}
+  box.hidden=false;
+  box.innerHTML=`<span class="ct">${c.type==="inst"?"휴대폰 할부금 할인":"통신요금 할인"}${c.promo===false?" · 기본할인":c.promo?" · 프로모션 포함":""}</span>`
+    +`<div class="cm"><span>월 ${c.m.toLocaleString()}원 × ${c.mon}개월</span><b>총 ${c.total.toLocaleString()}원</b></div>`
+    +(c.th?`<div class="cs">전월 실적 ${c.th}만 원 이상</div>`:"");
+}
 // 제휴카드 목록에서 카드를 누르면 카드할인에 선택으로 표시
 window.addEventListener("cardpick",e=>{
-  st.card=e.detail.name;st.cardInfo=e.detail;const b=$("cardBtn");b.textContent=st.card+" ›";b.className="cardbtn set";closeModal();render();
+  st.card=e.detail.name;st.cardInfo=e.detail;$("cardNone").checked=false;const b=$("cardBtn");b.textContent=st.card+" ›";b.className="cardbtn set";closeModal();render();
 });
 
 /* ===== 구독 혜택: 메인에서 고른 요금제에 맞춰 선택 (예: 베스트 109 → 지정 OTT 1종 무료) ===== */
@@ -1715,7 +1740,7 @@ input[type=range]{flex:1;accent-color:var(--ac);min-width:0}
 .f .lbr .lb{margin-bottom:0}
 .chk.pr{align-items:center;font-weight:700;white-space:nowrap}
 .chk.pr input{margin-top:0}
-.wrap{padding-top:4px!important} /* 위 '선택 안함' 칸과 가깝게 */
+.wrap{padding-top:56px!important} /* 위쪽 떠 있는 X 버튼 자리 */
 /* 좁은 화면(휴대폰 세로): 카드 이름과 금액을 한 줄에 배치해 세로 길이를 줄임 */
 @media (max-width:480px){
 .card{padding:10px 12px}.card.sel{padding:9px 11px}
@@ -1816,7 +1841,7 @@ $("coSeg").addEventListener("click",function(e){
   S.co=b.dataset.co;render();
   var nb=root.querySelector('#coSeg .chip[aria-pressed="true"]');if(nb)nb.focus();
 });
-$("list").addEventListener("click",function(e){var li=e.target.closest(".card");if(!li)return;var cc=CARDS[Number(li.dataset.i)],rr=calc(cc);if(!rr.ok)return;window.dispatchEvent(new CustomEvent("cardpick",{detail:{name:cc.n,type:cc.t,m:rr.m,mon:rr.n,total:rr.total}}))});
+$("list").addEventListener("click",function(e){var li=e.target.closest(".card");if(!li)return;var cc=CARDS[Number(li.dataset.i)],rr=calc(cc);if(!rr.ok)return;window.dispatchEvent(new CustomEvent("cardpick",{detail:{name:cc.n,type:cc.t,m:rr.m,mon:rr.n,total:rr.total,th:rr.t.th,promo:$("promo").checked}}))});
 ["promo","sort"].forEach(function(id){$(id).addEventListener("input",render);$(id).addEventListener("change",render)});
 
 function calc(c){
