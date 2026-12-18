@@ -150,6 +150,8 @@ button{font:inherit;color:inherit}
 .lrow:has(#insOpts[hidden]){align-items:stretch}
 .cinfo{margin:6px 0 0;padding:8px 10px;border-radius:7px;background:var(--pri-bg);color:var(--text);font-size:12px;line-height:1.5}
 .cinfo[hidden]{display:none}
+.rsvBtn{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.rsvBtn:active{opacity:.85}
 .cinfo .ct{display:inline-block;font-size:11px;font-weight:700;color:var(--pri);margin-bottom:2px}
 .cinfo .cm{display:flex;justify-content:space-between;gap:8px}.cinfo .cm b{color:var(--pri);font-size:14px;white-space:nowrap}
 .cinfo .cs{color:var(--sub)}
@@ -316,6 +318,7 @@ input:focus::-webkit-input-placeholder{color:transparent!important}
         <div id="a6lines"></div>
         <div class="total a6tot"><div class="k">6개월 후 월 이용요금<small id="a6note" class="a6n"></small></div><div class="v"><small>예상</small><span id="a6total"></span></div></div>
       </div>
+      <button type="button" class="rsvBtn" id="rsvBtn" data-html2canvas-ignore="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v4M10 16h4"/></svg>예약하기</button>
     </div>
   </div>
 </div>
@@ -718,6 +721,26 @@ function mountApp(k){
   }
   if(k==="card")APPS.card.setSel(st.card&&st.card!=="none"?st.card:null);
 }
+/* ===== 예약하기: 입력한 내용을 '예약 단말 목록'(GitHub Pages)으로 넘김 ===== */
+const RESV_URL="https://zdyps.github.io/reserve-item/";
+$("rsvBtn").addEventListener("click",()=>{
+  const P=DATA.phone,L=DATA.plan,ci=st.cardInfo,svc=digits($("svcNo").value),bd=digits($("birth").value);
+  const CO={"KB국민":"국민카드","국민":"국민카드","NH농협":"농협카드","농협":"농협카드","삼성":"삼성카드","현대":"현대카드","우리":"우리카드","롯데":"롯데카드","신한":"신한카드"};
+  const ck=ci?Object.keys(CO).find(k=>ci.name.includes(k)):null;
+  const p={ts:Date.now(),
+    name:$("custName").value.replace(/\u2009/g,"").replace(/∗/g,"*").trim(),
+    birth:bd.length===6?bd:"",
+    phone8:svc.length===11&&svc.startsWith("010")?svc.slice(3):"",
+    dev:P?{b:P.b,g:P.g,name:P.name,cap:String(P.meta||"").split("|")[0].trim(),price:P.price,color:st.color||""}:null,
+    contract:st.disc==="s24"?"선택약정":"공시지원금",
+    plan:L?L.name:"",plan2:DATA.plan2?DATA.plan2.name:"",
+    extra:st.extra||0,
+    insYN:st.ins==="N"?"N":(st.ins==="Y"&&st.insProd?"Y":""),ins:st.insProd?st.insProd.n:"",insPrice:st.insProd?st.insProd.p:0,
+    card:st.card==="none"?"선택 안함":(ck?CO[ck]:""),
+    memo:ci?"제휴카드: "+ci.name:""};
+  try{localStorage.setItem("reserve-prefill",JSON.stringify(p))}catch(e){toast("이 화면에서는 예약 단말 목록으로 넘길 수 없어요");return}
+  const w=window.open(RESV_URL,"_blank");if(!w)location.href=RESV_URL;
+});
 /* 추가할인 '선택안함' 체크박스: 체크하면 카드할인 해제 */
 document.addEventListener("change",e=>{if(e.target.id!=="cardNone")return;
   const b=$("cardBtn");st.cardInfo=null;
